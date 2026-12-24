@@ -1,0 +1,244 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073b2b">
+<title>زاد | ZAD</title>
+<style>
+:root {
+  --green:#073b2b;
+  --green2:#0d5940;
+  --gold:#d6b56d;
+  --cream:#f7f3e8;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--cream);color:#1e2b24;
+ font-family:system-ui,Tahoma,Arial,sans-serif
+}
+header{
+ background:linear-gradient(145deg,#05291f,#0d5940);
+ color:white;padding:28px 20px 24px;
+ border-radius:0 0 28px 28px;
+}
+.brand{font-size:30px;font-weight:800;color:var(--gold)}
+.tag{color:#e9e2cf;margin-top:5px}
+main{max-width:760px;margin:auto;padding:18px 16px 40px}
+.panel{
+ background:white;border:1px solid #e8e1d2;
+ border-radius:18px;padding:16px;margin:14px 0
+}
+h2{font-size:19px;margin:0 0 12px;color:var(--green)}
+.sub{font-size:13px;color:#738077}
+.search{
+ width:100%;padding:13px;border:1px solid #ded8ca;
+ border-radius:12px;font:inherit
+}
+.list{display:grid;gap:9px}
+.surah{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:13px;border:1px solid #eee8dc;
+ border-radius:13px;background:white;cursor:pointer;
+ text-align:right;color:inherit;width:100%;font:inherit
+}
+.num{
+ width:34px;height:34px;display:grid;place-items:center;
+ border:1px solid var(--gold);border-radius:50%;color:#8d6d2f;
+ flex:none
+}
+.surahname{font-weight:700}
+.meta{font-size:12px;color:#738077;margin-top:3px}
+button{font:inherit}
+.back{
+ border:1px solid #d9c99f;background:#fff8e8;
+ color:#71551e;padding:9px 14px;border-radius:10px;cursor:pointer
+}
+.ayah{padding:18px 4px;border-bottom:1px solid #eee8dc}
+.ayahtext{
+ font-family:serif;font-size:27px;line-height:2.05;
+ text-align:justify;color:#183b2b
+}
+.ayahnum{
+ display:inline-grid;place-items:center;border:1px solid var(--gold);
+ border-radius:50%;width:27px;height:27px;
+ font:12px system-ui;color:#8d6d2f;margin:0 6px
+}
+.tafsir{
+ margin-top:12px;background:#f8f5ed;border-right:3px solid var(--gold);
+ padding:12px 14px;border-radius:9px;font-size:14px;
+ line-height:1.9;color:#46534a
+}
+.status{padding:14px;text-align:center;color:#738077}
+.hidden{display:none}
+footer{text-align:center;color:#8a948c;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">زاد | ZAD</div>
+ <div class="tag">زادٌ لقلبك… وخطوة أقرب إلى الله</div>
+</header>
+
+<main>
+<section id="home">
+ <div class="panel">
+  <h2>القرآن الكريم</h2>
+  <p class="sub">اختر سورة لبدء القراءة والتفسير.</p>
+  <input id="search" class="search"
+   placeholder="ابحث عن سورة..." autocomplete="off">
+ </div>
+ <div id="surahList" class="list">
+  <div class="status">جارٍ تحميل فهرس السور…</div>
+ </div>
+</section>
+
+<section id="reader" class="hidden">
+ <div class="panel">
+  <button class="back" id="back">العودة إلى السور ←</button>
+  <div style="text-align:center;margin-top:16px">
+   <h2 id="surahTitle"></h2>
+   <div id="surahMeta" class="sub"></div>
+  </div>
+  <div id="ayahList">
+   <div class="status">جارٍ تحميل الآيات…</div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer>
+ زاد | ZAD · الإصدار الأول
+ <br>يحتاج اتصالاً بالإنترنت لجلب القرآن والتفسير.
+</footer>
+
+<script>
+const API='https://api.alquran.cloud/v1';
+const TAFSIR='https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-muyassar';
+
+let surahs=[];
+
+const home=document.getElementById('home');
+const reader=document.getElementById('reader');
+const list=document.getElementById('surahList');
+const search=document.getElementById('search');
+
+async function loadSurahs(){
+ try{
+  const r=await fetch(API+'/surah');
+  if(!r.ok)throw new Error();
+  const j=await r.json();
+  surahs=j.data||[];
+  renderList(surahs);
+ }catch(e){
+  list.innerHTML='<div class="status">تعذر تحميل الفهرس. تحقق من الإنترنت.</div>';
+ }
+}
+
+function renderList(items){
+ list.innerHTML='';
+ items.forEach(s=>{
+  const b=document.createElement('button');
+  b.className='surah';
+  b.innerHTML=`
+   <span style="display:flex;align-items:center;gap:12px">
+    <span class="num">${s.number}</span>
+    <span>
+     <span class="surahname">${s.name}</span>
+     <span class="meta">${s.numberOfAyahs} آية · ${s.revelationType==='Meccan'?'مكية':'مدنية'}</span>
+    </span>
+   </span>
+   <span class="sub">‹</span>`;
+  b.addEventListener('click',()=>openSurah(s.number));
+  list.appendChild(b);
+ });
+}
+
+search.addEventListener('input',()=>{
+ const q=search.value.trim();
+ renderList(surahs.filter(s=>
+  s.name.includes(q)||String(s.number)===q
+ ));
+});
+
+async function openSurah(n){
+ home.classList.add('hidden');
+ reader.classList.remove('hidden');
+
+ const wrap=document.getElementById('ayahList');
+ wrap.innerHTML='<div class="status">جارٍ تحميل الآيات والتفسير…</div>';
+
+ try{
+  const r=await fetch(`${API}/surah/${n}/quran-uthmani`);
+  if(!r.ok)throw new Error();
+  const j=await r.json();
+  const s=j.data;
+
+  document.getElementById('surahTitle').textContent=s.name;
+  document.getElementById('surahMeta').textContent=
+   `${s.numberOfAyahs} آية · ${s.revelationType==='Meccan'?'مكية':'مدنية'}`;
+
+  wrap.innerHTML='';
+
+  for(const a of s.ayahs){
+   const el=document.createElement('article');
+   el.className='ayah';
+
+   const tx=document.createElement('div');
+   tx.className='ayahtext';
+   tx.textContent=a.text;
+
+   const badge=document.createElement('span');
+   badge.className='ayahnum';
+   badge.textContent=a.numberInSurah;
+   tx.appendChild(badge);
+
+   const btn=document.createElement('button');
+   btn.className='back';
+   btn.textContent='عرض التفسير';
+
+   const taf=document.createElement('div');
+   taf.className='tafsir hidden';
+   taf.textContent='جارٍ تحميل التفسير…';
+
+   btn.addEventListener('click',async()=>{
+    taf.classList.toggle('hidden');
+
+    if(!taf.dataset.loaded&&!taf.classList.contains('hidden')){
+     try{
+      const tr=await fetch(
+       `${TAFSIR}/${n}/${a.numberInSurah}.json`
+      );
+      if(!tr.ok)throw new Error();
+      const tj=await tr.json();
+      taf.textContent=tj.text||tj.tafsir||
+       'لا يتوفر تفسير لهذه الآية حالياً.';
+     }catch(e){
+      taf.textContent='تعذر جلب التفسير حالياً.';
+     }
+     taf.dataset.loaded='1';
+    }
+   });
+
+   el.append(tx,btn,taf);
+   wrap.appendChild(el);
+  }
+ }catch(e){
+  wrap.innerHTML='<div class="status">تعذر تحميل السورة. تحقق من الإنترنت.</div>';
+ }
+
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('back').addEventListener('click',()=>{
+ reader.classList.add('hidden');
+ home.classList.remove('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+});
+
+loadSurahs();
+</script>
+</body>
+</html>
